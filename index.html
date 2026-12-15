@@ -340,6 +340,22 @@ a.brow:hover{background:var(--g0)}
 .bempty{padding:38px 22px;text-align:center;font-size:14px;color:var(--g4);font-weight:600;line-height:1.7}
 .brow[hidden],.lrow[hidden]{display:none !important}
 .brow.vlast,.lrow.vlast{border-bottom:0}
+
+/* 모바일 접기 — 긴 블록을 미리보기 높이로 축약 */
+.mfoldBtn{display:none}
+@media (max-width:760px){
+  .mfold{position:relative;max-height:var(--peek,320px);overflow:hidden}
+  .mfold.open{max-height:none;overflow:visible}
+  .mfold::after{content:"";position:absolute;left:0;right:0;bottom:0;height:104px;
+    background:linear-gradient(180deg,rgba(255,255,255,0) 0%,#fff 82%);pointer-events:none}
+  .mfold.open::after{display:none}
+  .mfoldBtn{display:block;width:100%;margin-top:14px;font-size:14px;font-weight:700;
+    color:var(--g6);background:var(--g1);padding:14px 18px;border-radius:12px;text-align:center;
+    border:0;cursor:pointer;font-family:inherit;letter-spacing:-.02em}
+  .mfoldBtn:hover{background:var(--g2)}
+  .mfoldBtn[hidden]{display:none}
+  .moreBtn{width:100%}
+}
 @media (max-width:640px){
   .bhead{display:none}
   .brow{grid-template-columns:1fr;gap:7px;padding:16px 18px}
@@ -646,7 +662,7 @@ footer{background:var(--navy);color:rgba(255,255,255,.6);padding:44px 20px}
     </div>
     <div class="f-bot">
       <div><b>서동인</b> · 교육학 박사</div>
-      <div>v4.8 · 2026-11-19 · made by Dongin Seo</div>
+      <div>v4.9 · 2026-12-15 · made by Dongin Seo</div>
     </div>
   </div>
 </footer>
@@ -1000,9 +1016,15 @@ const DATA = {
 const $ = s => document.querySelector(s);
 const el = (t,c) => { const e = document.createElement(t); if(c) e.className = c; return e; };
 
+/* 모바일 판정과 재계산 훅 — 화면 폭이 바뀌면 등록된 렌더를 다시 돌림 */
+const MQ_M = window.matchMedia("(max-width:760px)");
+const MQ_HOOKS = [];
+MQ_M.addEventListener("change", () => MQ_HOOKS.forEach(f => { try{ f(); }catch(e){} }));
+
 /* 목록 접기 · 더보기 — 렌더 직후 호출. rowSel 행만 step개까지 보이고 나머지는 숨김 */
-function limitRows(box, host, step, rowSel){
+function limitRows(box, host, step, rowSel, stepM){
   if(!box || !host) return;
+  if(stepM && MQ_M.matches) step = stepM;
   host.innerHTML = "";
   const rows = Array.from(box.querySelectorAll(rowSel));
   rows.forEach(r => { r.hidden = false; r.classList.remove("vlast"); });
@@ -1118,9 +1140,10 @@ const CATCLS = {};
       const c = el("span","cat "+(CATCLS[l.cat]||"c-1")); c.textContent = l.cat;
       r.append(d,m,c); lb.appendChild(r);
     });
-    limitRows(lb, $("#lecMore"), 5, ".lrow");
+    limitRows(lb, $("#lecMore"), 5, ".lrow", 3);
   }
   draw();
+  MQ_HOOKS.push(draw);
 })();
 
 /* TOPICS */
@@ -1171,7 +1194,6 @@ const CATCLS = {};
   const box = $("#projects"), fb = $("#projFilters"), more = $("#projMore");
   const tags = ["전체", ...new Set(DATA.projects.map(p => p.tag))];
   let active = "전체", expanded = false;
-  const STEP = 12;
 
   tags.forEach(t => {
     const b = el("button"); b.textContent = t;
@@ -1182,6 +1204,7 @@ const CATCLS = {};
   });
 
   function draw(){
+    const STEP = MQ_M.matches ? 5 : 12;
     box.innerHTML = ""; more.innerHTML = "";
     const all = DATA.projects.filter(p => active === "전체" || p.tag === active);
     const list = expanded ? all : all.slice(0, STEP);
@@ -1204,6 +1227,7 @@ const CATCLS = {};
     }
   }
   draw();
+  MQ_HOOKS.push(draw);
 })();
 
 /* CAREER + CLIENTS */
@@ -1447,9 +1471,10 @@ const CATCLS = {};
       const d = el("div","bdate"); d.textContent = (r.date||"").replace(/-/g,".");
       row.append(ty,t,d); box.appendChild(row);
     });
-    limitRows(box, $("#resMore"), 5, ".brow");
+    limitRows(box, $("#resMore"), 5, ".brow", 3);
   }
   draw();
+  MQ_HOOKS.push(draw);
 })();
 
 /* 학술논문 게시판 */
@@ -1507,7 +1532,8 @@ const CATCLS = {};
     const d = el("div","bdate"); d.textContent = (a.date || "").replace(/-/g,".");
     row.append(m,t,d); box.appendChild(row);
   });
-  limitRows(box, $("#artMore"), 5, ".brow");
+  limitRows(box, $("#artMore"), 5, ".brow", 3);
+  MQ_HOOKS.push(() => limitRows(box, $("#artMore"), 5, ".brow", 3));
 })();
 
 /* FAQ */
@@ -1701,6 +1727,47 @@ const CATCLS = {};
   }
 
   load();
+})();
+
+/* 모바일 접기 — 긴 블록을 미리보기 높이로 축약하고 더보기 버튼 제공 */
+(function(){
+  const TARGETS = [
+    ["#kwrows",       300, "키워드"],
+    ["#career-tl",    380, "현직 경력"],
+    ["#clients",      280, "출강 기관"],
+    ["#topics",       340, "강의 주제"],
+    ["#papers",       340, "학술논문"],
+    ["#consultCards", 340, "컨설팅 영역"],
+    ["#posts",        340, "블로그 글"]
+  ];
+  TARGETS.forEach(([sel, peek, label]) => {
+    const box = document.querySelector(sel);
+    if(!box) return;
+    box.classList.add("mfold");
+    box.style.setProperty("--peek", peek + "px");
+
+    const btn = el("button","mfoldBtn");
+    btn.type = "button";
+    const setLabel = () => { btn.textContent = box.classList.contains("open") ? "접기" : label + " 전체 보기"; };
+    btn.onclick = () => {
+      const opening = !box.classList.contains("open");
+      box.classList.toggle("open", opening);
+      setLabel();
+      if(!opening) box.scrollIntoView({behavior:"smooth", block:"start"});
+    };
+    setLabel();
+    box.insertAdjacentElement("afterend", btn);
+
+    /* 내용이 미리보기보다 짧으면 버튼 숨김 — 블로그 피드처럼 나중에 채워지는 블록 대응 */
+    const refresh = () => {
+      if(!MQ_M.matches) box.classList.remove("open");
+      btn.hidden = !(MQ_M.matches && box.scrollHeight > peek + 24);
+      setLabel();
+    };
+    refresh();
+    if(window.ResizeObserver) new ResizeObserver(refresh).observe(box);
+    MQ_HOOKS.push(refresh);
+  });
 })();
 
 /* NAV */
