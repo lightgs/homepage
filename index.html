@@ -2097,6 +2097,19 @@ const CATCLS = {};
   arm();
   /* 더보기로 뒤늦게 펼쳐지는 목록도 대상에 포함 */
   addEventListener("click", e => { if(e.target.closest(".moreBtn,.mfoldBtn,.filters button")) setTimeout(arm, 60); }, true);
+
+  /* 보정 — 관찰자가 동작하지 않는 환경에서도 화면에 걸친 요소는 반드시 드러나게 함 */
+  let sweeping = false;
+  const sweep = () => {
+    document.querySelectorAll(".rv:not(.in)").forEach(elm => {
+      const r = elm.getBoundingClientRect();
+      if(r.top < innerHeight * 0.98 && r.bottom > 0) elm.classList.add("in");
+    });
+    sweeping = false;
+  };
+  addEventListener("scroll", () => { if(!sweeping){ sweeping = true; setTimeout(sweep, 400); } }, {passive:true});
+  addEventListener("load", () => setTimeout(sweep, 1200));
+  setTimeout(sweep, 2500);
 })();
 
 /* 원형 게이지 · 막대 게이지 — 화면에 들어오면 차오름 */
