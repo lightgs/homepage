@@ -2103,12 +2103,14 @@ const CATCLS = {};
   const sweep = () => {
     document.querySelectorAll(".rv:not(.in)").forEach(elm => {
       const r = elm.getBoundingClientRect();
-      if(r.top < innerHeight * 0.98 && r.bottom > 0) elm.classList.add("in");
+      /* 화면에 걸쳤거나 이미 위로 지나간 요소는 모두 드러냄 */
+      if(r.top < innerHeight * 0.98) elm.classList.add("in");
     });
     sweeping = false;
   };
   addEventListener("scroll", () => { if(!sweeping){ sweeping = true; setTimeout(sweep, 400); } }, {passive:true});
   addEventListener("load", () => setTimeout(sweep, 1200));
+  addEventListener("hashchange", () => setTimeout(sweep, 500));
   setTimeout(sweep, 2500);
 })();
 
