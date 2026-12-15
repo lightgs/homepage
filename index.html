@@ -376,6 +376,11 @@ a.brow:hover{background:var(--g0)}
   background:conic-gradient(var(--blue) var(--pv,0%), var(--g2) 0)}
 .rvstat .rvring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--g0)}
 .rvstat .txt{min-width:0}
+.rvstat .rvring.done{animation:ringPop .55s cubic-bezier(.22,1,.36,1)}
+@keyframes ringPop{0%{transform:scale(1)}42%{transform:scale(1.09)}100%{transform:scale(1)}}
+.rvstat b{transition:text-shadow .5s,color .5s}
+.rvstat .rvring.done + .txt b{text-shadow:0 0 20px rgba(49,130,246,.38)}
+.rvstat div{flex:1 1 180px}
 /* 숫자 아래 차오르는 게이지 */
 .statbar{height:3px;border-radius:2px;background:var(--g1);margin-top:9px;overflow:hidden}
 .statbar i{display:block;height:100%;width:0;border-radius:2px;
@@ -792,7 +797,7 @@ footer{background:var(--navy);color:rgba(255,255,255,.6);padding:44px 20px}
     </div>
     <div class="f-bot">
       <div><b>서동인</b> · 교육학 박사</div>
-      <div>v5.4 · 2026-12-15 · made by Dongin Seo</div>
+      <div>v5.5 · 2026-12-15 · made by Dongin Seo</div>
     </div>
   </div>
 </footer>
@@ -966,10 +971,9 @@ const DATA = {
   // 2024~2026년 종강 설문(5개 강좌·49명) 자유응답 중 가장 긍정적인 피드백만 발췌
   // 원문 유지 · 맞춤법만 정리 · 응답자 실명 등 개인 식별 정보 제외
   reviewStat: [
-    {n:"49명", t:"2024~2026 종강 설문 응답"},
-    {n:"88%", t:"동료·후배에게 추천"},
-    {n:"90%", t:"강사 전문성 만족 이상"},
-    {n:"3개", t:"대학 · 3개년"}
+    {n:"92%", t:"동료·후배에게 추천", p:92},
+    {n:"90%", t:"강사 전문성 만족 이상", p:90},
+    {n:"3개", t:"대학 · 3개년", p:100}
   ],
   reviews: [
     {q:"일반적인 경영론 이론이 아닌, 실제 현장에서 적용 가능한 정보와 기술까지 배울 수 있어 좋았습니다. 다음 강의도 청강 가능할까요?", at:"서강대", c:"평생교육경영론", y:"2026"},
@@ -1719,8 +1723,8 @@ const CATCLS = {};
 
   (DATA.reviewStat || []).forEach(x => {
     const d = el("div");
-    const pct = (x.n.match(/^(\d+)%$/) || [])[1];
-    if(pct){ const ring = el("div","rvring"); ring.dataset.p = pct; d.appendChild(ring); }
+    const pct = x.p != null ? x.p : (x.n.match(/^(\d+)%$/) || [])[1];
+    if(pct != null){ const ring = el("div","rvring"); ring.dataset.p = pct; d.appendChild(ring); }
     const t = el("div","txt");
     const b = el("b"); b.textContent = x.n;
     const sp = el("span"); sp.textContent = x.t;
@@ -2124,12 +2128,13 @@ const CATCLS = {};
   const fill = node => {
     if(node.classList.contains("statbar") || node.tagName === "I"){ node.style.width = "100%"; return; }
     const to = +node.dataset.p || 0;
-    if(reduce){ node.style.setProperty("--pv", to + "%"); return; }
+    if(reduce){ node.style.setProperty("--pv", to + "%"); node.classList.add("done"); return; }
     const t0 = performance.now(), dur = 1100, ease = x => 1 - Math.pow(1 - x, 3);
     const step = now => {
       const k = Math.min(1, (now - t0) / dur);
       node.style.setProperty("--pv", (to * ease(k)).toFixed(1) + "%");
       if(k < 1) requestAnimationFrame(step);
+      else node.classList.add("done");
     };
     requestAnimationFrame(step);
   };
