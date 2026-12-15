@@ -371,9 +371,10 @@ a.brow:hover{background:var(--g0)}
 
 /* 지표 원형 게이지 */
 .rvstat div{display:flex;align-items:center;gap:12px}
-.rvring{position:relative;width:46px;height:46px;flex:0 0 46px;border-radius:50%;
+.rvstat .rvring{position:relative;width:46px;height:46px;flex:0 0 46px;border-radius:50%;
+  padding:0;border:0;display:block;
   background:conic-gradient(var(--blue) var(--pv,0%), var(--g2) 0)}
-.rvring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--g0)}
+.rvstat .rvring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--g0)}
 .rvstat .txt{min-width:0}
 /* 숫자 아래 차오르는 게이지 */
 .statbar{height:3px;border-radius:2px;background:var(--g1);margin-top:9px;overflow:hidden}
